@@ -29,6 +29,8 @@ builder.Services.AddDbContext<ManutencaoDbContext>(opcoes =>
 
     if (provedor.Equals("Oracle", StringComparison.OrdinalIgnoreCase))
         opcoes.UseOracle(connectionString);
+    else if (provedor.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+        opcoes.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null));
     else
         opcoes.UseSqlite(connectionString);
 });
@@ -159,9 +161,16 @@ var app = builder.Build();
 using (var escopo = app.Services.CreateScope())
 {
     var contexto = escopo.ServiceProvider.GetRequiredService<ManutencaoDbContext>();
-    if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Database:RecriarAoIniciar"))
-        contexto.Database.EnsureDeleted();
-    contexto.Database.Migrate();
+    if (provedor.Equals("SqlServer", StringComparison.OrdinalIgnoreCase))
+    {
+        contexto.Database.EnsureCreated();
+    }
+    else
+    {
+        if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Database:RecriarAoIniciar"))
+            contexto.Database.EnsureDeleted();
+        contexto.Database.Migrate();
+    }
 }
 
 // Configure the HTTP request pipeline.
