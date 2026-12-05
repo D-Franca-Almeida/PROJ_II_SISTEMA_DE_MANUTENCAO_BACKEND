@@ -159,17 +159,21 @@ namespace CPTM.Manutencao.Api.Data
                 return;
             }
 
-            using var transacao = _contexto.Database.BeginTransaction();
-            try
+            var estrategia = _contexto.Database.CreateExecutionStrategy();
+            estrategia.Execute(() =>
             {
-                acao();
-                transacao.Commit();
-            }
-            catch
-            {
-                _contexto.ChangeTracker.Clear();
-                throw;
-            }
+                using var transacao = _contexto.Database.BeginTransaction();
+                try
+                {
+                    acao();
+                    transacao.Commit();
+                }
+                catch
+                {
+                    _contexto.ChangeTracker.Clear();
+                    throw;
+                }
+            });
         }
 
         public List<PedidoPendenteDto> ListarPedidosPendentes(int ordemServicoId) =>
